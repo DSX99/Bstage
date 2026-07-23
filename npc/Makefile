@@ -100,6 +100,11 @@ sim-iverilog-netlist:
 	iverilog -g2012 -DMEM_ADDR=\"$(IMG).hex\" -o icarus/sim.vvp ./iverilog_vsrc/RAM_for_netlist.sv ./iverilog_vsrc/top_module.sv $(NETLIST) $(CELLS)
 	vvp ./icarus/sim.vvp -fst
 
+verilog:
+	mkdir -p build
+	echo "\n" > ./build/ysyx_26060184.sv
+	cat ./vsrc/*.sv >> ./build/ysyx_26060184.sv 
+
 clean:
 	rm -rf obj_dir
 	rm -rf obj_dir_npc
