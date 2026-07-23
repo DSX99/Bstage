@@ -28,7 +28,7 @@ logic unused_bits;
 assign unused_bits = |rresp | |word_align;
 
 parameter BLOCK_SIZE = 16;
-parameter NUMBER_OF_BLOCKS = 1;
+parameter NUMBER_OF_BLOCKS = 4;
 // here i use 2 rows
 
 localparam int OFF_W          = $clog2(BLOCK_SIZE);        
@@ -66,7 +66,7 @@ logic [TAG_IDX_W-1:0]  tag_idx_fill;
 logic [DATA_IDX_W-1:0] data_idx_rd, data_idx_fill;
 
 logic [WORD_W-1:0] fill_count;
-logic hit_0, hit_1;
+logic hit_0, hit_1, latest_row;
 
 assign tag_idx_w0   = {index, {WAY_W{1'b0}}};
 assign tag_idx_w1   = {index, {WAY_W{1'b1}}};
@@ -79,9 +79,7 @@ typedef enum {
    WAIT_AR, WAIT_R
 } cache_state_t;
 cache_state_t state;
-logic [1:0] fill_count; 
 
-logic hit_0, hit_1;
 assign hit_0 = block_valid[tag_idx_w0] && (tag == block_tag[tag_idx_w0]);
 assign hit_1 = block_valid[tag_idx_w1] && (tag == block_tag[tag_idx_w1]);
 assign hit   = hit_0 | hit_1;

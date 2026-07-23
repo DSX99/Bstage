@@ -751,7 +751,7 @@ logic unused_bits;
 assign unused_bits = |rresp | |word_align;
 
 parameter BLOCK_SIZE = 16;
-parameter NUMBER_OF_BLOCKS = 4;
+parameter NUMBER_OF_BLOCKS = 2;
 // here i use 2 rows
 
 localparam int OFF_W          = $clog2(BLOCK_SIZE);        
@@ -789,7 +789,7 @@ logic [TAG_IDX_W-1:0]  tag_idx_fill;
 logic [DATA_IDX_W-1:0] data_idx_rd, data_idx_fill;
 
 logic [WORD_W-1:0] fill_count;
-logic hit_0, hit_1;
+logic hit_0, hit_1, latest_row;
 
 assign tag_idx_w0   = {index, {WAY_W{1'b0}}};
 assign tag_idx_w1   = {index, {WAY_W{1'b1}}};
@@ -802,9 +802,7 @@ typedef enum {
    WAIT_AR, WAIT_R
 } cache_state_t;
 cache_state_t state;
-logic [1:0] fill_count; 
 
-logic hit_0, hit_1;
 assign hit_0 = block_valid[tag_idx_w0] && (tag == block_tag[tag_idx_w0]);
 assign hit_1 = block_valid[tag_idx_w1] && (tag == block_tag[tag_idx_w1]);
 assign hit   = hit_0 | hit_1;
@@ -977,8 +975,8 @@ module ifu (
     assign idx_w1 = {index, {WAY_W{1'b1}}};
 
     logic hit, hit_0, hit_1;
-    assign hit_0 = (block_tag[index][0] == tag) && block_valid[index][0];
-    assign hit_1 = (block_tag[index][1] == tag) && block_valid[index][1];
+    assign hit_0 = (block_tag[idx_w0] == tag) && block_valid[idx_w0];
+    assign hit_1 = (block_tag[idx_w1] == tag) && block_valid[idx_w1];
 
     assign hit = (hit_0 | hit_1) & !fencei;
 
@@ -988,7 +986,7 @@ module ifu (
     assign wr_set = pc_to_write[SET_W+OFF_W-1:OFF_W];
     assign wr_idx = {wr_set, ~latest_row};
 
-    always_comb begin
+    always @(*) begin
         bus_out_pc      = pc;
         bus_out_next_pc = next_pc;
 

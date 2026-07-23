@@ -47,7 +47,7 @@ module ifu (
 
     
     //branch pred
-    parameter NUMBER_OF_BLOCKS = 1;
+    parameter NUMBER_OF_BLOCKS = 2;
     parameter SIZE_OF_OFFSET = 12;
     // here i use 2 rows
 
@@ -76,8 +76,8 @@ module ifu (
     assign idx_w1 = {index, {WAY_W{1'b1}}};
 
     logic hit, hit_0, hit_1;
-    assign hit_0 = (block_tag[index][0] == tag) && block_valid[index][0];
-    assign hit_1 = (block_tag[index][1] == tag) && block_valid[index][1];
+    assign hit_0 = (block_tag[idx_w0] == tag) && block_valid[idx_w0];
+    assign hit_1 = (block_tag[idx_w1] == tag) && block_valid[idx_w1];
 
     assign hit = (hit_0 | hit_1) & !fencei;
 
