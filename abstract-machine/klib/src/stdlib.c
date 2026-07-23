@@ -1,0 +1,79 @@
+#include <am.h>
+#include <klib.h>
+#include <klib-macros.h>
+
+#if !defined(__ISA_NATIVE__) || defined(__NATIVE_USE_KLIB__)
+static unsigned long int next = 1;
+
+int rand(void) {
+  // RAND_MAX assumed to be 32767
+  next = next * 1103515245 + 12345;
+  return (unsigned int)(next/65536) % 32768;
+}
+
+void srand(unsigned int seed) {
+  next = seed;
+}
+
+int abs(int x) {
+  return (x < 0 ? -x : x);
+}
+
+int atoi(const char* nptr) {
+  int x = 0;
+  while (*nptr == ' ') { nptr ++; }
+  while (*nptr >= '0' && *nptr <= '9') {
+    x = x * 10 + *nptr - '0';
+    nptr ++;
+  }
+  return x;
+}
+
+void _itoa(char *s, int x){
+  bool neg=0;
+  int i=0;
+
+  if(x<0){
+    neg=1;
+    x=-x;
+  }
+  
+  do{
+    s[i]=(x%10) + '0';
+    x=x/10;
+    i++;
+  }while(x>0);
+
+  if(neg){
+    s[i]='-';
+    i++;
+  }
+  s[i]='\0';
+  i--;
+  for(int j=0;j<(i>>1)+1;j++){
+    char temp = s[j];
+    s[j]=s[i-j];
+    s[i-j] = temp;
+  }
+}
+
+uint32_t addr = 0;
+
+void *malloc(size_t size) {
+//   // On native, malloc() will be called during initializaion of C runtime.
+//   // Therefore do not call panic() here, else it will yield a dead recursion:
+//   //   panic() -> putchar() -> (glibc) -> malloc() -> panic()
+// #if !(defined(__ISA_NATIVE__) && defined(__NATIVE_USE_KLIB__))
+//   panic("Not implemented");
+// #endif
+//   return NULL;
+  if(addr == 0) addr = (uint32_t) heap.start;
+  uint32_t temp = (addr+7)&(~7);
+  addr = addr + (uint32_t)size;
+  return (void *)temp;
+}
+
+void free(void *ptr) {
+}
+
+#endif

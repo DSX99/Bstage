@@ -1,0 +1,123 @@
+From 47b470732873f5e55c585ce2609ed5c9380803eb Mon Sep 17 00:00:00 2001
+From: dsx99 <dsx99@idk.com>
+Date: Thu, 23 Jul 2026 17:27:27 +0500
+Subject: [PATCH] Bstage
+
+---
+ bsp/abstract-machine/Makefile      |  4 ++-
+ bsp/abstract-machine/src/context.c | 47 +++++++++++++++++++++++++++---
+ bsp/abstract-machine/src/uart.c    |  8 +++--
+ 3 files changed, 52 insertions(+), 7 deletions(-)
+
+diff --git a/bsp/abstract-machine/Makefile b/bsp/abstract-machine/Makefile
+index 8d70f310b..df6e75d5c 100644
+--- a/bsp/abstract-machine/Makefile
++++ b/bsp/abstract-machine/Makefile
+@@ -8,7 +8,9 @@ NAME = rtthread
+ SRCS = $(shell find src -name "*.c")
+ CFLAGS += -DHAVE_CCONFIG_H -D__RTTHREAD__
+ CFLAGS += -Wno-nonnull-compare
+-LDFLAGS += -T extra.ld
++ifneq ($(ARCH),riscv32e-ysyx)
++	LDFLAGS += -T extra.ld
++endif
+ -include $(FILE_MK)
+ -include $(AM_APPS_MK)
+ include $(AM_HOME)/Makefile
+diff --git a/bsp/abstract-machine/src/context.c b/bsp/abstract-machine/src/context.c
+index ee38829ae..9691475d4 100644
+--- a/bsp/abstract-machine/src/context.c
++++ b/bsp/abstract-machine/src/context.c
+@@ -2,8 +2,17 @@
+ #include <klib.h>
+ #include <rtthread.h>
+ 
++static rt_ubase_t *switch_from = NULL;
++static rt_ubase_t *switch_to   = NULL;
++
+ static Context* ev_handler(Event e, Context *c) {
+   switch (e.event) {
++    case EVENT_YIELD:
++      if(switch_from != NULL){
++        *switch_from = (rt_ubase_t)c;
++      }
++      c = (Context *)(*switch_to);
++      break;
+     default: printf("Unhandled event ID = %d\n", e.event); assert(0);
+   }
+   return c;
+@@ -14,18 +23,48 @@ void __am_cte_init() {
+ }
+ 
+ void rt_hw_context_switch_to(rt_ubase_t to) {
+-  assert(0);
++  switch_from = NULL;
++  switch_to = (rt_ubase_t *)to;
++  yield();
+ }
+ 
+ void rt_hw_context_switch(rt_ubase_t from, rt_ubase_t to) {
+-  assert(0);
++  switch_from = (rt_ubase_t *)from;
++  switch_to = (rt_ubase_t *)to;
++  yield();
+ }
+ 
+ void rt_hw_context_switch_interrupt(void *context, rt_ubase_t from, rt_ubase_t to, struct rt_thread *to_thread) {
+   assert(0);
+ }
+ 
++typedef struct {
++    void (*tentry)(void *parameter);
++    void *parameter;
++    void (*texit)(void);
++} thread_entry_arg_t;
++
++static void thread_wrapper(void *arg) {
++    thread_entry_arg_t *info = (thread_entry_arg_t *)arg;
++    void (*tentry)(void *) = info->tentry;
++    void *parameter = info->parameter;
++    void (*texit)(void) = info->texit;
++    tentry(parameter);
++    texit();
++}
++
+ rt_uint8_t *rt_hw_stack_init(void *tentry, void *parameter, rt_uint8_t *stack_addr, void *texit) {
+-  assert(0);
+-  return NULL;
++  uintptr_t top = ((uintptr_t)stack_addr) & ~(sizeof(uintptr_t) - 1);  
++  uintptr_t arg_addr = (top - sizeof(thread_entry_arg_t)) & ~(sizeof(uintptr_t) - 1);
++  thread_entry_arg_t *info = (thread_entry_arg_t *)arg_addr;
++
++  info->tentry = (void (*)(void *))tentry;
++  info->parameter = parameter;
++  info->texit = (void (*)(void))texit;
++  
++  Area kstack = {.start = NULL, .end = (void *)arg_addr};
++
++  rt_uint8_t *ret = (rt_uint8_t *)kcontext(kstack, thread_wrapper, info);
++
++  return ret;
+ }
+diff --git a/bsp/abstract-machine/src/uart.c b/bsp/abstract-machine/src/uart.c
+index e4eb86689..d0764b643 100644
+--- a/bsp/abstract-machine/src/uart.c
++++ b/bsp/abstract-machine/src/uart.c
+@@ -37,8 +37,12 @@ static int _uart_putc(struct rt_serial_device *serial, char c) {
+ }
+ 
+ static int _uart_getc(struct rt_serial_device *serial) {
+-  static const char *p = "help\ndate\nversion\nfree\nps\npwd\nls\nmemtrace\nmemcheck\nutest_list\n";
+-  return (*p != '\0' ? *(p ++) : -1);
++ if(*(uint8_t *)(0x10000005L) & 1){
++   return *(uint8_t *)(0x10000000L);
++ }else{
++   return -1;
++ }
++  //  return 0;
+ }
+ 
+ const struct rt_uart_ops _uart_ops = {
+-- 
+2.43.0
+
