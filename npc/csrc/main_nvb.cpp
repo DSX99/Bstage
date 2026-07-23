@@ -17,7 +17,8 @@ struct CPU_state {
 
 
 // KILLS DIFTEST
-bool do_diff = 0;
+// #define DO_DIFFTEST
+// #define DO_DISASM
 
 
 bool batch=0;
@@ -42,11 +43,15 @@ void sdb_mainloop(uint32_t *ret);
 bool check_watchpoints();
 void uart_set_divisor(uint16_t d);
 extern "C" {
+#ifdef DO_DIFFTEST
 void difftest_init(int port);
 void difftest_exec(uint64_t n);
 void difftest_regcpy(void *regs, bool direction);
-void init_disasm();
-void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
+#endif
+#ifdef DO_DISASM
+  void init_disasm();
+  void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
+#endif
 }
 
 void reset(VysyxSoCFull *soc,int n){
@@ -110,17 +115,23 @@ int main(int argc, char** argv) {
   Verilated::commandArgs(argc, argv);
   printf("\n\033[1m\033[36mNPC\033[0m\n\n");
   parse_args(argc, argv);
+  #ifdef DO_DISASM
   init_disasm();
+  #endif
+  #ifdef DO_DIFFTEST
   if(!batch && do_diff){
     difftest_init(0);
   }
+  #endif
   loadmemory(img_file, batch);
   memset(&cpu, 0, sizeof(CPU_state));
   cpu.pc = 0x30000000;
 
+  #ifdef DO_DIFFTEST
   if(!batch && do_diff){
     difftest_regcpy(&cpu, 1);
   }
+  #endif
 
   contextp = new VerilatedContext;
   // contextp->threads(4); // can be used in future to increase speed
@@ -178,6 +189,7 @@ void execute(uint64_t n){
   CPU_state ref_cpu;
   int device_access = 0;
 
+  #ifdef DO_DIFFTEST
   if(fail && do_diff){
     printf("failed\n");
     difftest_regcpy(&ref_cpu, 0);
@@ -199,10 +211,13 @@ void execute(uint64_t n){
     difftest_exec(1);
     return;
   }
+  #endif
 
   if(finished){
     printf("Program finished\n");
+    #ifdef DO_DIFFTEST
     if(!batch  && do_diff) difftest_exec(1);
+    #endif
     return;
   }
 
@@ -219,7 +234,8 @@ void execute(uint64_t n){
     if(!((contextp->time()) % 100000000)&&batch){
       printf("time:%lu\n", contextp->time());
     }
-
+    
+    #ifdef DO_DISASM
     if(!batch && top->opcode!=0 && top->reg_valid){
       inst[0] = (top->opcode) & 0xff;
       inst[1] = (top->opcode >> 8) & 0xff;
@@ -235,6 +251,7 @@ void execute(uint64_t n){
       point = (point+1)%ITRACE_VAL;
       #endif
     }
+    #endif
 
     contextp->timeInc(1);
     soc->clock=!soc->clock;
@@ -255,12 +272,15 @@ void execute(uint64_t n){
       return;
     }
 
+    #ifdef DO_DIFFTEST
     if((!batch) && top->reg_valid && do_diff) difftest_exec(1);
+    #endif
 
     if(contextp->gotFinish()){
       #ifdef CONFIG_FST
       tracep->close();
       #endif
+      #ifdef DO_DISASM
       if(!batch){
         inst[0] = (top->opcode) & 0xff;
         inst[1] = (top->opcode >> 8) & 0xff;
@@ -274,6 +294,7 @@ void execute(uint64_t n){
         point = (point+1)%ITRACE_VAL;
         #endif
       }
+      #endif
       finished = 1;
       ret = top->ysyx_26060184_reg->regs[10];
       if(ret){
@@ -285,6 +306,7 @@ void execute(uint64_t n){
       break;
     }
     if(check_watchpoints()){
+      #ifdef DO_DISASM
       inst[0] = (top->opcode) & 0xff;
       inst[1] = (top->opcode >> 8) & 0xff;
       inst[2] = (top->opcode >> 16) & 0xff;
@@ -292,6 +314,7 @@ void execute(uint64_t n){
       printf("0x%08x: %02x %02x %02x %02x ", top->prev_pc, inst[3], inst[2], inst[1], inst[0]);
       disassemble(str, 128, top->pc, inst, 4);
       printf("%s\n", str);
+      #endif
       #ifdef ITRACE
       strcpy(itrace[point],str);
       point = (point+1)%ITRACE_VAL;
@@ -300,6 +323,7 @@ void execute(uint64_t n){
     }
     n--;
     
+    #ifdef DO_DIFFTEST
     if(!batch && do_diff && top->reg_valid) {
       if(device_access){
         for(int i = 0; i < 32; i++){
@@ -315,6 +339,7 @@ void execute(uint64_t n){
       if (ref_cpu.pc != top->pc) {
         printf("Difference with REF pc, should:0x%08x, actually:0x%08x\n", ref_cpu.pc, top->prev_pc);
         ret = 1;
+        #ifdef DO_DISASM
         inst[0] = (top->opcode) & 0xff;
         inst[1] = (top->opcode >> 8) & 0xff;
         inst[2] = (top->opcode >> 16) & 0xff;
@@ -322,6 +347,7 @@ void execute(uint64_t n){
         printf("0x%08x: %02x %02x %02x %02x ", top->prev_pc, inst[3], inst[2], inst[1], inst[0]);
         disassemble(str, 128, top->pc, inst, 4);
         printf("%s\n", str);
+        #endif
         #ifdef ITRACE
         strcpy(itrace[point],str);
         point = (point+1)%ITRACE_VAL;
@@ -334,6 +360,7 @@ void execute(uint64_t n){
           printf("Difference with REF %s, should:0x%08x, actually:0x%08x, pc: 0x%08x\n",
                  regs[i], ref_cpu.gpr[i], top->ysyx_26060184_reg->regs[i], top->prev_pc);
           ret = 1;
+          #ifdef DO_DISASM
           inst[0] = (top->opcode) & 0xff;
           inst[1] = (top->opcode >> 8) & 0xff;
           inst[2] = (top->opcode >> 16) & 0xff;
@@ -341,6 +368,7 @@ void execute(uint64_t n){
           printf("0x%08x: %02x %02x %02x %02x ", top->prev_pc, inst[3], inst[2], inst[1], inst[0]);
           disassemble(str, 128, top->pc, inst, 4);
           printf("%s\n", str);
+          #endif
           #ifdef ITRACE
           strcpy(itrace[point],str);
           point = (point+1)%ITRACE_VAL;
@@ -352,6 +380,7 @@ void execute(uint64_t n){
     if((top->__PVT__io_master_araddr == 0x200bff8) || (top->__PVT__io_master_araddr == 0x200bffc) || (top->__PVT__io_master_araddr == 0x10000005)){
       device_access++;
     }
+    #endif
   }
 }
 

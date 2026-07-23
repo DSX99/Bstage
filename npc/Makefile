@@ -52,12 +52,13 @@ lint:
 
 build: sim $(NVBOARD_ARCHIVE)
 	mkdir -p obj_dir
-	gcc -c $(VERILATOR_CFLAGS) -O2 $(NEMU_HOME)/src/utils/disasm.c -o obj_dir/disasm.o
-	$(VERILATOR) $(OSOC_SRC) -LDFLAGS "$(NVBOARD_ARCHIVE) $(abspath obj_dir/disasm.o)" $(VERILOG_FLAGS) --top-module ysyxSoCFull  $(OSOC_CPP_SRC) $(addprefix -CFLAGS , $(INCFLAGS)) -CFLAGS "-DSOC" -DSOC=1 --Mdir obj_dir
+# 	gcc -c $(VERILATOR_CFLAGS) -O2 $(NEMU_HOME)/src/utils/disasm.c -o obj_dir/disasm.o
+	$(VERILATOR) $(OSOC_SRC) $(VERILOG_FLAGS) --top-module ysyxSoCFull  $(OSOC_CPP_SRC) $(addprefix -CFLAGS , $(INCFLAGS)) -CFLAGS "-DSOC" -DSOC=1 --Mdir obj_dir
 	$(MAKE) -j -C obj_dir -f VysyxSoCFull.mk 
+# should also have -LDFLAGS "$(NVBOARD_ARCHIVE) $(abspath obj_dir/disasm.o)" betweeen osoc_src and verilog_flags
 
 run: build
-	LD_LIBRARY_PATH=$(NEMU_HOME)/tools/capstone/repo:$(NEMU_HOME)/build obj_dir/VysyxSoCFull $(ARGS) $(IMG)
+	obj_dir/VysyxSoCFull $(ARGS) $(IMG)
 
 IDK_CPP_SRC = 
 
