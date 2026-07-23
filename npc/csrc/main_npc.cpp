@@ -30,8 +30,8 @@ uint32_t ret = 0;
 static uint32_t qexit = 0;
 VerilatedContext *contextp;
 VerilatedFstC *tracep;
-Vosoc_26000003_func* soc; 
-Vosoc_26000003_func_osoc_26000003_core *top;
+Vysyx_26060184_func* soc; 
+Vysyx_26060184_func_ysyx_26060184_core *top;
 bool skip_inst=0;
 CPU_state cpu;
 bool fail=0;
@@ -59,7 +59,7 @@ void init_disasm();
 void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte);
 }
 
-void reset(Vosoc_26000003_func *soc,int n){
+void reset(Vysyx_26060184_func *soc,int n){
   soc->reset=1;
   for(int i=0; i<n; i++){
     #ifdef CONFIG_FST
@@ -124,8 +124,8 @@ int main(int argc, char** argv) {
   contextp = new VerilatedContext;
   // contextp->threads(4); // can be used in future to increase speed
 
-  soc = new Vosoc_26000003_func{contextp};
-  top = soc->osoc_26000003_func->core;
+  soc = new Vysyx_26060184_func{contextp};
+  top = soc->ysyx_26060184_func->core;
   
 #ifdef CONFIG_FST
   Verilated::traceEverOn(true);
@@ -193,9 +193,9 @@ void execute(uint64_t n){
     }
 
     for(int i = 0; i < 16; i++){
-      if(ref_cpu.gpr[i] != top->reg_mod->regs[i]){
+      if(ref_cpu.gpr[i] != top->ysyx_26060184_reg->regs[i]){
         printf("Difference with REF %s, should:0x%08x, actually:0x%08x, pc: 0x%08x\n", 
-                regs[i], ref_cpu.gpr[i], top->reg_mod->regs[i], top->pc);
+                regs[i], ref_cpu.gpr[i], top->ysyx_26060184_reg->regs[i], top->pc);
         ret = 1;
         return;
       }
@@ -215,7 +215,7 @@ void execute(uint64_t n){
     
     // if(contextp->time() > MAX_SIM_TIME){
     //   printf("MAX SIMTIME\n");
-    //   ret = top->reg_mod->regs[10];
+    //   ret = top->ysyx_26060184_reg->regs[10];
     //   break;
     // }
 
@@ -367,7 +367,7 @@ void execute(uint64_t n){
       #endif
       }
       finished = 1;
-      ret = top->reg_mod->regs[10];
+      ret = top->ysyx_26060184_reg->regs[10];
       if(ret){
         printf("\033[1m\033[31mNOT GOOD\033[0m\n");
       }else{
@@ -403,8 +403,8 @@ void execute(uint64_t n){
 
         if(device_access){
           for(int i = 0; i < 16; i++){
-            cpu.gpr[i] = top->reg_mod->regs[i];
-            // printf("regs %d:%x, npc:%x\n",i, cpu.gpr[i], top->reg_mod->regs[i]);
+            cpu.gpr[i] = top->ysyx_26060184_reg->regs[i];
+            // printf("regs %d:%x, npc:%x\n",i, cpu.gpr[i], top->ysyx_26060184_reg->regs[i]);
           }for(int i = 0; i < 16; i++){
             cpu.gpr[i+16] = 0;
             // printf("regs %d:%x\n",i+16, cpu.gpr[i+16]);
@@ -446,9 +446,9 @@ void execute(uint64_t n){
         }
         
         for(int i = 0; i < 16; i++){
-          if(ref_cpu.gpr[i] != top->reg_mod->regs[i]){
+          if(ref_cpu.gpr[i] != top->ysyx_26060184_reg->regs[i]){
             printf("Difference with REF %s(%d), should:0x%08x, actually:0x%08x, pc: 0x%08x\n", 
-                   regs[i], i, ref_cpu.gpr[i], top->reg_mod->regs[i], top->pc);
+                   regs[i], i, ref_cpu.gpr[i], top->ysyx_26060184_reg->regs[i], top->pc);
             ret = 1;
             inst[0] = (top->opcode) & 0xff;
             inst[1] = (top->opcode >> 8) & 0xff;
@@ -486,7 +486,7 @@ void reg_display() {
   printf("Regs values:\n");
   for(int i = 0; i<4; i++){
     for(int j = 0; j<8; j++){
-      printf("%s(%02d):%08x   ", regs[8*i+j],8*i+j,top->reg_mod->regs[8*i+j]);
+      printf("%s(%02d):%08x   ", regs[8*i+j],8*i+j,top->ysyx_26060184_reg->regs[8*i+j]);
     }
     printf("\n");
   }
@@ -499,7 +499,7 @@ uint32_t reg_str2val(const char *s, bool *success) {
   }
   for(int i=0;i<32;i++){
     if(strcmp(s,regs[i])==0){
-      return top->reg_mod->regs[i];
+      return top->ysyx_26060184_reg->regs[i];
     }
   }
 
