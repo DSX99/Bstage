@@ -1,4 +1,4 @@
-module osoc_26000003_func (
+module ysyx_26060184_func (
     input  logic        clock,
     input  logic        reset
     
@@ -231,7 +231,7 @@ module osoc_26000003_func (
         end
     end
 
-    osoc_26000003_core core (
+    ysyx_26060184_core core (
         .clock(clock),
         .reset(reset),
         .io_interrupt(io_interrupt),
@@ -297,7 +297,7 @@ module osoc_26000003_func (
         .io_slave_rid(io_slave_rid)
     );
 
-    CLINT CLINT_mod (
+    CLINT ysyx_26060184_CLINT (
         .clk(clock),
         .rst(reset),
         .caddr(caddr),
@@ -314,7 +314,7 @@ module osoc_26000003_func (
         .crlast(crlast)
     );
 
-    axi_slave_lsu axi_slave_lsu_mod (
+    axi_slave_lsu ysyx_26060184_axi_slave_lsu_mod (
         .clk(clock), 
         .rst(reset), 
         .araddr(io_master_araddr), 

@@ -28,7 +28,7 @@ static uint32_t qexit = 0;
 VerilatedContext *contextp;
 VerilatedFstC *tracep;
 VysyxSoCFull* soc; 
-VysyxSoCFull_osoc_26000003_core *top;
+VysyxSoCFull_ysyx_26060184_core *top;
 CPU_state cpu;
 bool fail=0;
 bool valid_cycle=0;
@@ -126,7 +126,7 @@ int main(int argc, char** argv) {
   // contextp->threads(4); // can be used in future to increase speed
 
   soc = new VysyxSoCFull{contextp};
-  top = soc->ysyxSoCFull->asic->cpu->cpu->core;
+  top = soc->ysyxSoCFull->asic->cpu->cpu->ysyx_26060184_core;
 
   nvboard_bind_all_pins();
   nvboard_init();

@@ -1,4 +1,4 @@
-module osoc_26000003_core (
+module ysyx_26060184_core (
     input  logic         clock,
     input  logic         reset,
     input  logic         io_interrupt,
